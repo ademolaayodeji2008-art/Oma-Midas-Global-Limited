@@ -17,13 +17,23 @@ export async function authenticate(req, res, next) {
     const token = req.cookies?.token;
 
     if (!token) {
+      logger.debug('Authentication failed: No token cookie present', {
+        cookies: Object.keys(req.cookies || {}),
+        origin: req.headers.origin,
+        path: req.path,
+      });
       return res.status(401).json({ error: 'Authentication required' });
     }
 
     let payload;
     try {
       payload = verifyToken(token, process.env.JWT_SECRET);
-    } catch {
+    } catch (err) {
+      logger.debug('Authentication failed: Invalid or expired token', {
+        error: err.message,
+        origin: req.headers.origin,
+        path: req.path,
+      });
       return res.status(401).json({ error: 'Invalid or expired token' });
     }
 

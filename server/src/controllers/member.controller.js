@@ -91,9 +91,6 @@ export async function getMyTransactions(req, res, next) {
       prisma.ledgerEntry.count({ where }),
     ]);
 
-    // Log for debugging
-    console.log(`[getMyTransactions] User ${userId} (${req.user.email}) fetched ${entries.length} transactions`);
-
     return res.json({
       transactions: entries,
       pagination: {
@@ -116,12 +113,14 @@ export async function getMyFinancialSummary(req, res, next) {
   try {
     const userId = req.user.id;
 
-    // Get total savings from ledger
-    const savingsBalance = await prisma.ledgerEntry.findFirst({
-      where: { userId, ledger: 'SAVINGS' },
-      orderBy: { createdAt: 'desc' },
-      select: { balanceAfterKobo: true },
+    // Get total savings from paid contributions
+    // Note: SAVINGS ledger stores global cumulative balance, not per-user balance
+    // Per-user savings must be calculated from contribution records
+    const savingsResult = await prisma.contribution.aggregate({
+      where: { userId, status: 'PAID' },
+      _sum: { amountKobo: true },
     });
+    const totalSavingsKobo = savingsResult._sum.amountKobo || 0;
 
     // Get loan summary
     const loans = await prisma.loan.findMany({
@@ -153,7 +152,7 @@ export async function getMyFinancialSummary(req, res, next) {
     }
 
     return res.json({
-      totalSavingsKobo: savingsBalance?.balanceAfterKobo || 0,
+      totalSavingsKobo,
       totalLoanCollectedKobo,
       totalLoanRepaidKobo,
       outstandingLoanKobo,

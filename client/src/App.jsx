@@ -65,6 +65,7 @@ function ProtectedRoute({ children, requiredRole }) {
   }
 
   // Block PENDING/REJECTED members from accessing protected pages
+  // Note: PendingApproval page handles auto-refresh every 10s + manual refresh button
   if (user.status === 'PENDING') return <Navigate to="/pending" replace />;
   if (user.status === 'REJECTED') {
     const reason = user.rejectionReason ? `?reason=${encodeURIComponent(user.rejectionReason)}` : '';

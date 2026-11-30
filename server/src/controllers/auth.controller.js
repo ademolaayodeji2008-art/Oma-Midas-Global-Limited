@@ -8,16 +8,9 @@ import { generateToken, generateResetToken, hashResetToken } from '../utils/toke
 import { sendWelcomeEmail, sendPasswordResetEmail } from '../services/email.service.js';
 import { createNotification } from '../services/notification.service.js';
 import logger from '../utils/logger.js';
+import { getCookieOptions } from '../utils/cookieConfig.js';
 
 const prisma = new PrismaClient();
-
-const COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production', // HTTPS required in production
-  sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax', // 'none' for cross-domain in production
-  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-  path: '/', // Ensure cookie is available for all paths
-};
 
 // ---------------------------------------------------------------------------
 // register
@@ -94,7 +87,7 @@ export async function login(req, res, next) {
       process.env.JWT_EXPIRES_IN || '7d'
     );
 
-    res.cookie('token', token, COOKIE_OPTIONS);
+    res.cookie('token', token, getCookieOptions());
 
     return res.json({
       user: {
@@ -115,12 +108,7 @@ export async function login(req, res, next) {
 // logout
 // ---------------------------------------------------------------------------
 export function logout(req, res) {
-  res.clearCookie('token', {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-    path: '/',
-  });
+  res.clearCookie('token', getCookieOptions());
   return res.json({ message: 'Logged out' });
 }
 

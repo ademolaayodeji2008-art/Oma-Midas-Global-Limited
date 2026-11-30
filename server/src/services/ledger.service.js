@@ -28,6 +28,19 @@ const DEBIT_TYPES = new Set(['LOAN_DISBURSEMENT', 'REFUND']);
  * Retrieve the current running balance for a given ledger book.
  * Returns 0 if no entries exist yet.
  *
+ * IMPORTANT: SAVINGS ledger balanceAfterKobo represents GLOBAL cumulative savings
+ * (all members combined), NOT per-user balance. This is because the ledger was
+ * designed for COMPANY_FUND (single global account) but was incorrectly applied
+ * to SAVINGS (per-user accounts).
+ *
+ * To get per-user savings balance, calculate from Contribution records:
+ *   prisma.contribution.aggregate({
+ *     where: { userId, status: 'PAID' },
+ *     _sum: { amountKobo: true }
+ *   })
+ *
+ * COMPANY_FUND ledger correctly uses global balance for the cooperative's fund.
+ *
  * @param {LedgerBook} ledger - 'SAVINGS' | 'COMPANY_FUND'
  * @returns {Promise<number>} Current balance in kobo
  */
