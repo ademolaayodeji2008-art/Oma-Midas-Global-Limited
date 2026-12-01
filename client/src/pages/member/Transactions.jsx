@@ -68,7 +68,6 @@ export default function Transactions() {
     { key: 'type', label: 'Type', render: (v) => <Badge variant={typeVariant[v] || 'neutral'}>{v?.replace(/_/g, ' ')}</Badge> },
     { key: 'ledger', label: 'Account', render: (v) => <span className="text-sm font-medium">{v}</span> },
     { key: 'amountKobo', label: 'Amount', render: (v) => `₦${((v || 0) / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}` },
-    { key: 'balanceAfterKobo', label: 'Balance After', render: (v) => `₦${((v || 0) / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}` },
     { key: 'reference', label: 'Reference', render: (v) => <span className="font-mono text-xs">{v || '—'}</span> },
   ];
 

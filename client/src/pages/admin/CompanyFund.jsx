@@ -62,7 +62,6 @@ export default function CompanyFund() {
     { key: 'createdAt', label: 'Date', render: (v) => v ? new Date(v).toLocaleDateString() : '—' },
     { key: 'type', label: 'Type', render: (v) => v?.replace(/_/g, ' ') },
     { key: 'amountKobo', label: 'Amount', render: (v) => `₦${((v || 0) / 100).toLocaleString()}` },
-    { key: 'balanceAfterKobo', label: 'Balance After', render: (v) => `₦${((v || 0) / 100).toLocaleString()}` },
     { key: 'note', label: 'Note', render: (v) => v || '—' },
   ];
 

@@ -1041,7 +1041,7 @@ export async function getAllTransactions(req, res, next) {
         orderBy: { createdAt: 'desc' },
       });
 
-      const headers = 'ID,Type,Ledger,User,Amount (₦),Balance After (₦),Reference,Date\n';
+      const headers = 'ID,Type,Ledger,User,Amount (₦),Reference,Date\n';
       const rows = entries.map((e) => {
         const user = e.user ? `${e.user.fullName} <${e.user.email}>` : 'N/A';
         return [
@@ -1050,7 +1050,6 @@ export async function getAllTransactions(req, res, next) {
           e.ledger,
           `"${user}"`,
           (e.amountKobo / 100).toFixed(2),
-          (e.balanceAfterKobo / 100).toFixed(2),
           e.reference,
           e.createdAt.toISOString(),
         ].join(',');
@@ -1293,7 +1292,6 @@ export async function getMemberTransactions(req, res, next) {
           id: true,
           type: true,
           amountKobo: true,
-          balanceAfterKobo: true,
           reference: true,
           createdAt: true,
         },

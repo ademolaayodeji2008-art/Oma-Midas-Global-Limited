@@ -58,7 +58,6 @@ export default function Reports() {
     { key: 'ledger', label: 'Ledger', render: (v) => v || '—' },
     { key: 'user', label: 'Member', render: (v) => v?.fullName || '—' },
     { key: 'amountKobo', label: 'Amount', render: (v) => `₦${((v || 0) / 100).toLocaleString()}` },
-    { key: 'balanceAfterKobo', label: 'Balance After', render: (v) => v != null ? `₦${(v / 100).toLocaleString()}` : '—' },
     { key: 'reference', label: 'Reference', render: (v) => <span className="font-mono text-xs">{v || '—'}</span> },
   ];
 

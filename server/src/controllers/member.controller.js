@@ -49,20 +49,18 @@ export async function getMyTransactions(req, res, next) {
           type: true,
           ledger: true,
           amountKobo: true,
-          balanceAfterKobo: true,
           reference: true,
           createdAt: true,
         },
       });
 
-      const headers = 'Date,Type,Ledger,Amount (₦),Balance After (₦),Reference\n';
+      const headers = 'Date,Type,Ledger,Amount (₦),Reference\n';
       const rows = entries.map((e) => {
         return [
           e.createdAt.toISOString().split('T')[0],
           e.type,
           e.ledger,
           (e.amountKobo / 100).toFixed(2),
-          (e.balanceAfterKobo / 100).toFixed(2),
           e.reference || '',
         ].join(',');
       });
@@ -83,7 +81,6 @@ export async function getMyTransactions(req, res, next) {
           type: true,
           ledger: true,
           amountKobo: true,
-          balanceAfterKobo: true,
           reference: true,
           createdAt: true,
         },

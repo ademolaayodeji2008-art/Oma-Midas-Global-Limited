@@ -108,10 +108,10 @@ export default function MemberDetail() {
 
   const statCards = summary
     ? [
-        { label: 'Total Savings', value: Math.round(summary.totalSavingsKobo / 100), prefix: '₦' },
-        { label: 'Loans Collected', value: Math.round(summary.totalLoansCollectedKobo / 100), prefix: '₦' },
-        { label: 'Loans Repaid', value: Math.round(summary.totalLoansRepaidKobo / 100), prefix: '₦' },
-        { label: 'Outstanding Balance', value: Math.round(summary.outstandingBalanceKobo / 100), prefix: '₦' },
+        { label: 'Total Savings', value: Math.round((summary.totalSavingsKobo || 0) / 100), prefix: '₦' },
+        { label: 'Loans Collected', value: Math.round((summary.totalLoansCollectedKobo || 0) / 100), prefix: '₦' },
+        { label: 'Loans Repaid', value: Math.round((summary.totalLoansRepaidKobo || 0) / 100), prefix: '₦' },
+        { label: 'Outstanding Balance', value: Math.round((summary.outstandingBalanceKobo || 0) / 100), prefix: '₦' },
       ]
     : [];
 
@@ -119,7 +119,6 @@ export default function MemberDetail() {
     { key: 'createdAt', label: 'Date', render: (v) => v ? new Date(v).toLocaleDateString('en-NG', { day: '2-digit', month: 'short', year: 'numeric' }) : '—' },
     { key: 'type', label: 'Type', render: (v) => <Badge variant={typeVariant[v] || 'neutral'}>{v?.replace(/_/g, ' ')}</Badge> },
     { key: 'amountKobo', label: 'Amount', render: (v) => `₦${((v || 0) / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}` },
-    { key: 'balanceAfterKobo', label: 'Balance After', render: (v) => `₦${((v || 0) / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}` },
     { key: 'reference', label: 'Reference', render: (v) => <span className="font-mono text-xs">{v || '—'}</span> },
   ];
 
