@@ -27,10 +27,23 @@ function timestamp() {
 }
 
 /**
- * Structured logger with info / warn / error methods.
+ * Structured logger with debug / info / warn / error methods.
  * Each method writes to stdout/stderr and, for errors, to Sentry when configured.
  */
 const logger = {
+  /**
+   * Log a debug message (only in development).
+   * @param {string} msg   - Human-readable message
+   * @param {object} [meta] - Optional structured metadata (must not contain secrets)
+   */
+  debug(msg, meta) {
+    if (process.env.NODE_ENV === 'development') {
+      const entry = { level: 'debug', ts: timestamp(), msg };
+      if (meta !== undefined) entry.meta = meta;
+      console.log(JSON.stringify(entry));
+    }
+  },
+
   /**
    * Log an informational message.
    * @param {string} msg   - Human-readable message
