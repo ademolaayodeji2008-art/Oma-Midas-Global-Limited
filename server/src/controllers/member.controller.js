@@ -41,9 +41,10 @@ export async function getMyTransactions(req, res, next) {
 
     // CSV export
     if (format === 'csv') {
+      // Fetch all entries in chronological order
       const entries = await prisma.ledgerEntry.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: 'asc' },
         select: {
           id: true,
           type: true,
@@ -54,13 +55,28 @@ export async function getMyTransactions(req, res, next) {
         },
       });
 
-      const headers = 'Date,Type,Ledger,Amount (₦),Reference\n';
-      const rows = entries.map((e) => {
+      // Calculate running balance
+      let runningBalance = 0;
+      const enrichedEntries = entries.map(entry => {
+        if (['CONTRIBUTION', 'LOAN_REPAYMENT'].includes(entry.type)) {
+          runningBalance += entry.amountKobo;
+        } else if (['LOAN_DISBURSEMENT', 'REFUND'].includes(entry.type)) {
+          runningBalance -= entry.amountKobo;
+        }
+        return { ...entry, balanceAfterKobo: runningBalance };
+      });
+
+      // Reverse for newest-first display
+      const reversedEntries = enrichedEntries.reverse();
+
+      const headers = 'Date,Type,Ledger,Amount (₦),Balance After (₦),Reference\n';
+      const rows = reversedEntries.map((e) => {
         return [
           e.createdAt.toISOString().split('T')[0],
           e.type,
           e.ledger,
           (e.amountKobo / 100).toFixed(2),
+          (e.balanceAfterKobo / 100).toFixed(2),
           e.reference || '',
         ].join(',');
       });
@@ -70,26 +86,42 @@ export async function getMyTransactions(req, res, next) {
       return res.send(headers + rows.join('\n'));
     }
 
-    const [entries, total] = await Promise.all([
-      prisma.ledgerEntry.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
-        skip,
-        take: limit,
-        select: {
-          id: true,
-          type: true,
-          ledger: true,
-          amountKobo: true,
-          reference: true,
-          createdAt: true,
-        },
-      }),
-      prisma.ledgerEntry.count({ where }),
-    ]);
+    // Fetch ALL transactions for this member to calculate running balance
+    const allEntries = await prisma.ledgerEntry.findMany({
+      where,
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        type: true,
+        ledger: true,
+        amountKobo: true,
+        reference: true,
+        createdAt: true,
+      },
+    });
+
+    // Calculate running balance
+    let runningBalance = 0;
+    const enrichedEntries = allEntries.map(entry => {
+      if (['CONTRIBUTION', 'LOAN_REPAYMENT'].includes(entry.type)) {
+        runningBalance += entry.amountKobo;
+      } else if (['LOAN_DISBURSEMENT', 'REFUND'].includes(entry.type)) {
+        runningBalance -= entry.amountKobo;
+      }
+      
+      return {
+        ...entry,
+        balanceAfterKobo: runningBalance,
+      };
+    });
+
+    // Apply pagination to enriched data (newest first)
+    const reversedEntries = enrichedEntries.reverse();
+    const paginatedEntries = reversedEntries.slice(skip, skip + limit);
+    const total = enrichedEntries.length;
 
     return res.json({
-      transactions: entries,
+      transactions: paginatedEntries,
       pagination: {
         page,
         limit,

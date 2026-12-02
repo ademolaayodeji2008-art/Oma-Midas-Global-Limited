@@ -60,9 +60,18 @@ export default function MemberDetail() {
   // Fetch financial summary
   useEffect(() => {
     setLoadingSummary(true);
+    console.log('[DEBUG] Fetching summary for member:', id);
+    console.log('[DEBUG] API Base URL:', import.meta.env.VITE_API_URL);
     api.get(`/api/admin/members/${id}/summary`)
-      .then((res) => setSummary(res.data))
-      .catch(() => {})
+      .then((res) => {
+        console.log('[DEBUG] Summary response:', res.data);
+        setSummary(res.data);
+      })
+      .catch((err) => {
+        console.error('[DEBUG] Summary error:', err);
+        console.error('[DEBUG] Error response:', err.response?.data);
+        console.error('[DEBUG] Error status:', err.response?.status);
+      })
       .finally(() => setLoadingSummary(false));
   }, [id]);
 
@@ -119,6 +128,7 @@ export default function MemberDetail() {
     { key: 'createdAt', label: 'Date', render: (v) => v ? new Date(v).toLocaleDateString('en-NG', { day: '2-digit', month: 'short', year: 'numeric' }) : '—' },
     { key: 'type', label: 'Type', render: (v) => <Badge variant={typeVariant[v] || 'neutral'}>{v?.replace(/_/g, ' ')}</Badge> },
     { key: 'amountKobo', label: 'Amount', render: (v) => `₦${((v || 0) / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}` },
+    { key: 'balanceAfterKobo', label: 'Balance After', render: (v) => `₦${((v || 0) / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}` },
     { key: 'reference', label: 'Reference', render: (v) => <span className="font-mono text-xs">{v || '—'}</span> },
   ];
 

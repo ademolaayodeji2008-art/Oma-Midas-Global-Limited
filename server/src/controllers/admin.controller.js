@@ -1037,12 +1037,31 @@ export async function getAllTransactions(req, res, next) {
       // Export all matching entries
       const entries = await prisma.ledgerEntry.findMany({
         where,
-        include: { user: { select: { fullName: true, email: true } } },
-        orderBy: { createdAt: 'desc' },
+        include: { user: { select: { id: true, fullName: true, email: true } } },
+        orderBy: { createdAt: 'asc' },
       });
 
-      const headers = 'ID,Type,Ledger,User,Amount (₦),Reference,Date\n';
-      const rows = entries.map((e) => {
+      // Calculate per-member running balances
+      const memberBalances = new Map();
+      const enrichedEntries = entries.map(entry => {
+        const userId = entry.userId || 'COMPANY';
+        let runningBalance = memberBalances.get(userId) || 0;
+        
+        if (['CONTRIBUTION', 'LOAN_REPAYMENT'].includes(entry.type)) {
+          runningBalance += entry.amountKobo;
+        } else if (['LOAN_DISBURSEMENT', 'REFUND'].includes(entry.type)) {
+          runningBalance -= entry.amountKobo;
+        }
+        
+        memberBalances.set(userId, runningBalance);
+        return { ...entry, balanceAfterKobo: runningBalance };
+      });
+
+      // Reverse for newest-first display
+      const reversedEntries = enrichedEntries.reverse();
+
+      const headers = 'ID,Type,Ledger,User,Amount (₦),Balance After (₦),Reference,Date\n';
+      const rows = reversedEntries.map((e) => {
         const user = e.user ? `${e.user.fullName} <${e.user.email}>` : 'N/A';
         return [
           e.id,
@@ -1050,6 +1069,7 @@ export async function getAllTransactions(req, res, next) {
           e.ledger,
           `"${user}"`,
           (e.amountKobo / 100).toFixed(2),
+          (e.balanceAfterKobo / 100).toFixed(2),
           e.reference,
           e.createdAt.toISOString(),
         ].join(',');
@@ -1282,25 +1302,45 @@ export async function getMemberTransactions(req, res, next) {
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
     const skip = (page - 1) * limit;
 
-    const [entries, total] = await Promise.all([
-      prisma.ledgerEntry.findMany({
-        where: { userId: id },
-        orderBy: { createdAt: 'desc' },
-        skip,
-        take: limit,
-        select: {
-          id: true,
-          type: true,
-          amountKobo: true,
-          reference: true,
-          createdAt: true,
-        },
-      }),
-      prisma.ledgerEntry.count({ where: { userId: id } }),
-    ]);
+    // Fetch ALL transactions for this member to calculate running balance
+    const allEntries = await prisma.ledgerEntry.findMany({
+      where: { userId: id },
+      orderBy: { createdAt: 'asc' },  // Oldest first for calculation
+      select: {
+        id: true,
+        type: true,
+        amountKobo: true,
+        reference: true,
+        createdAt: true,
+      },
+    });
+
+    // Calculate running balance for each transaction
+    let runningBalance = 0;
+    const enrichedEntries = allEntries.map(entry => {
+      // Credits increase balance
+      if (['CONTRIBUTION', 'LOAN_REPAYMENT'].includes(entry.type)) {
+        runningBalance += entry.amountKobo;
+      }
+      // Debits decrease balance
+      else if (['LOAN_DISBURSEMENT', 'REFUND'].includes(entry.type)) {
+        runningBalance -= entry.amountKobo;
+      }
+      // LOAN_FEE goes to company fund, FUND_TOPUP is admin-only - neither affects member balance
+      
+      return {
+        ...entry,
+        balanceAfterKobo: runningBalance,
+      };
+    });
+
+    // Now apply pagination to enriched data (newest first)
+    const reversedEntries = enrichedEntries.reverse();
+    const paginatedEntries = reversedEntries.slice(skip, skip + limit);
+    const total = enrichedEntries.length;
 
     return res.json({
-      transactions: entries,
+      transactions: paginatedEntries,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
   } catch (err) {
